@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roster Analysis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the team's monitoring-tool house style: plain white sheets, condensed navy headings, brand stripe
+   IDEA: a roster count sheet, read like the parapet monitoring page
+   PICTURE: the large condensed job count beside the week-by-week stacked chart
+   COLOUR and TYPE: navy #004F8B, accent #0081BB, cyan rules, green #00A84C for reporting; Archivo throughout
+   LAYOUT: header with stat tiles and brand stripe, filter sheet, headline + chart, checks, report sheets */
+:root{
+  --bg:#FFFFFF;--panel:#FFFFFF;--ink:#141B22;--muted:#5E6B78;--line:#DCE3EA;--soft:#F2F6F9;
+  --navy:#004F8B;--blue:#0081BB;--cyan:#00A4E4;--green:#00A84C;--lime:#8DC63F;
+  --bsoft:#EAF6FC;--gsoft:#E2F4E8;--gink:#00843D;--warn:#B77A00;--wsoft:#FFF0C2;--amber:#F2A900;
+  --th:#EAF6FC;--thInk:#004F8B;--onAccent:#FFFFFF;--shadow:0 1px 2px rgba(0,79,139,.06);
+  --stripe:linear-gradient(90deg,#004F8B 0%,#0081BB 20%,#00A4E4 32%,#00A899 50%,#00A84C 68%,#8DC63F 88%,#B5D56A 100%);
+  --font:"Archivo","Segoe UI",Roboto,Helvetica,Arial,sans-serif;color-scheme:light}
+:root.dark{
+  --bg:#000000;--panel:#0B141B;--ink:#E8EEF3;--muted:#93A4B2;--line:#22323F;--soft:#121F29;
+  --navy:#7CC4EF;--blue:#29A9E0;--cyan:#00A4E4;--green:#2FCB74;--lime:#A6D65E;
+  --bsoft:#0E2A3D;--gsoft:#0C2E1C;--gink:#5FE09A;--warn:#F2C14E;--wsoft:#33290B;--amber:#F2A900;
+  --th:#0E2A3D;--thInk:#9AD4F5;--onAccent:#FFFFFF;--shadow:none;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 var(--font);font-variant-numeric:tabular-nums;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.wrap{max-width:1360px;margin:0 auto}
+.band{padding:18px max(20px,3vw)}
+h1,h2,h3{margin:0}
+.top{padding:22px max(20px,3vw) 0}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between}
+.top h1{color:var(--ink);font-stretch:68%;font-weight:800;font-size:clamp(34px,5vw,56px);line-height:.9;letter-spacing:-.01em}
+.top p{margin:8px 0 0;color:var(--muted);font-size:15px;font-weight:500}
+.top .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brandbar{height:5px;background:var(--stripe);border-radius:0 0 3px 3px;max-width:1360px;margin:18px auto 0}
+.btn{min-height:40px;padding:0 14px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-weight:600;display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:var(--onAccent)}
+.drop{max-width:760px;margin:24px auto;border:2px dashed var(--line);border-radius:8px;background:var(--panel);padding:40px 28px;text-align:center}
+.drop.over{border-color:var(--cyan);background:var(--bsoft)}
+.drop h2{font-size:30px;font-stretch:75%;font-weight:750;color:var(--navy);margin:12px 0 6px;line-height:1.1}
+.drop p{color:var(--muted);max-width:56ch;margin:8px auto}
+.drop svg{width:84px;height:84px}
+.status{color:var(--muted);font-size:14px;min-height:1.5em}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;box-shadow:var(--shadow)}
+.filters .wrap{display:grid;gap:10px}
+.frow{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center}
+.flab{font-size:13px;font-weight:700;color:var(--navy);min-width:96px}
+.chip{min-height:34px;padding:0 11px;border-radius:6px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:600;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.chip b{font-weight:700;color:var(--muted)}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--bsoft);border-color:var(--blue);color:var(--ink)}
+.chip[aria-pressed=true] b{color:var(--blue)}
+.chip.g[aria-pressed=true]{background:var(--gsoft);border-color:var(--green)}
+.chip.g[aria-pressed=true] b{color:var(--gink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel)}
+.seg button{min-height:34px;padding:0 11px;border:0;background:none;font-size:14px;font-weight:600;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--blue);color:var(--onAccent)}
+input[type=date],select,input[type=search],input[type=number],input[type=time]{min-height:36px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);padding:0 8px;font-size:15px}
+.dd{position:relative}
+.dd>summary{list-style:none}.dd>summary::-webkit-details-marker{display:none}
+.dd .pop{position:absolute;z-index:20;top:44px;left:0;width:min(360px,86vw);background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cyan);border-radius:6px;padding:12px;box-shadow:0 14px 34px rgba(0,0,0,.18);display:grid;gap:8px}
+.exlist{max-height:300px;overflow:auto;display:grid;gap:2px}
+.exlist label{display:flex;gap:8px;align-items:center;padding:5px 4px;border-radius:5px;font-size:14px}
+.exlist label:hover{background:var(--soft)}
+.exlist small{color:var(--muted);margin-left:auto}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:18px;align-items:stretch}
+.big{display:flex;flex-direction:column;justify-content:center;gap:4px}
+.fig-n{font-size:clamp(72px,10vw,128px);line-height:.9;font-weight:800;font-stretch:68%;color:var(--navy)}
+.big h2{font-size:26px;font-stretch:75%;font-weight:750;color:var(--navy);line-height:1.1}
+.big p{margin:2px 0 0;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:8px;margin-top:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--cyan);border-radius:6px;padding:8px 12px;font-size:12.5px;color:var(--muted)}
+.kpi:nth-child(2){border-top-color:var(--green)}.kpi:nth-child(4){border-top-color:var(--navy)}.kpi:nth-child(5){border-top-color:var(--amber)}
+.kpi b{display:block;font-size:24px;font-stretch:80%;font-weight:700;line-height:1.1;color:var(--ink)}
+.pill{display:inline-flex;gap:6px;align-items:center;background:var(--wsoft);color:var(--warn);border-radius:6px;padding:6px 12px;font-size:14px;font-weight:600;text-decoration:none;margin-top:10px;width:fit-content}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chart-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.chart-h h3,.sec h3{font-size:20px;font-stretch:75%;font-weight:750;color:var(--navy);line-height:1.1}
+.sec h3{margin-bottom:10px}
+.leg{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.sec{margin-top:18px}
+.toggles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toggles strong{font-stretch:75%;font-weight:750;font-size:20px;color:var(--navy);margin-right:6px}
+.toggles .sp{flex:1}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(120px,190px) minmax(0,1fr) 120px;gap:12px;align-items:center;font-size:14px}
+.track{height:12px;border-radius:3px;background:var(--soft);overflow:hidden}
+.track i{display:block;height:100%;background:var(--blue);border-radius:3px}
+.track i.g{background:var(--green)}
+.num{text-align:right;white-space:nowrap}
+.num small{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;background:var(--th);font-weight:650;font-size:12.5px;color:var(--thInk);border-bottom:2px solid var(--cyan);padding:7px 9px;vertical-align:bottom;line-height:1.2}
+td{border-bottom:1px solid var(--soft);padding:6px 9px;vertical-align:top}
+tbody tr:hover td{background:var(--soft)}
+td.n,th.n{text-align:right;white-space:nowrap}
+.ref{font-weight:700;white-space:nowrap}
+.tag{display:inline-block;font-size:11.5px;font-weight:650;padding:1px 6px;border-radius:4px;background:var(--bsoft);color:var(--navy);margin:1px 2px 1px 0;white-space:nowrap}
+.tag.g{background:var(--gsoft);color:var(--gink)}.tag.w{background:var(--wsoft);color:var(--warn)}
+.muted{color:var(--muted)}
+.chk{display:grid;gap:8px;border:1px solid var(--line);border-left:3px solid var(--amber);border-radius:6px;padding:12px;background:var(--panel)}
+.chk.done{border-left-color:var(--green)}
+.chk pre{margin:0;white-space:pre-wrap;font:12.5px/1.45 ui-monospace,Consolas,monospace;background:var(--soft);border-radius:5px;padding:9px;max-height:180px;overflow:auto}
+.chk .why{font-size:13.5px;color:var(--warn);font-weight:700}
+.chk .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chk input[type=number]{width:80px}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:12px}
+details.set>summary,details.more>summary{cursor:pointer;font-weight:700;color:var(--navy);min-height:40px;display:flex;align-items:center}
+.note{font-size:13px;color:var(--muted);max-width:75ch}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+.toast.on{opacity:1}
+textarea.cp{width:100%;min-height:120px;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .35s ease}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.flab{min-width:100%}.bar{grid-template-columns:minmax(0,1fr) 96px}.bar .track{grid-column:1/-1;grid-row:2}
+ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 9px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted);white-space:normal}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div><h1>Roster Analysis</h1><p id="fname">Upload the roster workbook to count jobs between any two dates</p></div>
+  <div class="acts">
+    <label class="btn pri" for="file">Upload roster (.xlsx)</label>
+    <input id="file" type="file" accept=".xlsx,.xlsm,.xls" hidden>
+    <span class="seg" id="theme" role="group" aria-label="Colour mode"><button data-mode="light">Light</button><button data-mode="dark">Dark</button></span>
+  </div>
+</div><div class="brandbar" aria-hidden="true"></div></header>
+
+<section id="empty" class="band">
+  <div class="drop" id="drop">
+    <svg viewBox="0 0 84 84" aria-hidden="true"><rect x="10" y="8" width="64" height="68" rx="9" fill="var(--bsoft)" stroke="var(--blue)" stroke-width="2"/><g fill="var(--blue)" opacity=".85"><rect x="18" y="20" width="14" height="8" rx="2"/><rect x="35" y="20" width="14" height="8" rx="2" fill="var(--green)"/><rect x="52" y="20" width="14" height="8" rx="2"/><rect x="18" y="32" width="14" height="8" rx="2" fill="var(--green)"/><rect x="35" y="32" width="14" height="8" rx="2"/><rect x="52" y="32" width="14" height="8" rx="2"/><rect x="18" y="44" width="14" height="8" rx="2"/><rect x="35" y="44" width="14" height="8" rx="2"/><rect x="52" y="44" width="14" height="8" rx="2" fill="var(--green)"/></g><path d="M42 58v14m-7-7 7 7 7-7" stroke="var(--green)" stroke-width="3" fill="none" stroke-linecap="round"/></svg>
+    <h2>Drop the roster workbook here</h2>
+    <p>Reads the examiner sheets (dates down column B, examiners across) and counts every structure in each EREC cell. The file is read in your browser and isn't uploaded anywhere.</p>
+    <p><label class="btn pri" for="file">Choose file</label></p>
+    <p class="status" id="status"></p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <section class="filters band" style="padding-bottom:0"><div class="wrap panel">
+    <div class="frow"><span class="flab">Dates</span>
+      <input type="date" id="from" aria-label="From date"><span class="muted">to</span><input type="date" id="to" aria-label="To date">
+      <select id="wkfrom" aria-label="From week"></select><select id="wkto" aria-label="To week"></select>
+      <span class="seg" id="presets"><button data-p="thisweek">This week</button><button data-p="nextweek">Next week</button><button data-p="next4">Next 4 weeks</button><button data-p="period">This period</button><button data-p="all">Whole roster</button></span>
+    </div>
+    <div class="frow"><span class="flab">Roster sheet</span><span id="f-sheets" class="frow"></span></div>
+    <div class="frow"><span class="flab">Activity</span><span id="f-cats" class="frow"></span>
+      <span class="flab" style="min-width:auto;margin-left:8px">Shifts</span>
+      <span class="seg" id="f-night"><button data-n="all">All shifts</button><button data-n="night">Night shifts</button><button data-n="day">Day shifts</button></span>
+    </div>
+    <div class="frow"><span class="flab">Exam type</span><span id="f-types" class="frow"></span><button class="chip" data-act="types-all">All</button></div>
+    <div class="frow"><span class="flab">Allocation</span><span id="f-alloc" class="frow"></span></div>
+    <div class="frow"><span class="flab">Status</span><span id="f-status" class="frow"></span>
+      <details class="dd" id="exdd"><summary class="btn" id="exsum">Examiners: all</summary>
+        <div class="pop"><input type="search" id="exq" placeholder="Search examiners" aria-label="Search examiners">
+          <div class="frow" id="teams"></div>
+          <div class="exlist" id="exlist"></div>
+          <div class="frow"><button class="chip" data-act="ex-all">Everyone</button><button class="chip" data-act="ex-none">Clear</button></div>
+        </div></details>
+      <button class="chip" data-act="reset">Reset filters</button>
+    </div>
+  </div></section>
+
+  <section class="hero band"><div class="wrap">
+    <div class="panel big">
+      <div class="fig-n" id="hn">0</div>
+      <h2 id="ht">jobs on the roster</h2>
+      <p id="hs"></p>
+      <div class="kpis" id="kpis"></div>
+      <a class="pill" id="hpend" href="#checks" hidden></a>
+    </div>
+    <div class="panel">
+      <div class="chart-h"><h3 id="cht">Jobs per week</h3>
+        <span class="leg"><span><i style="background:var(--blue)"></i>Site work</span><span><i style="background:var(--green)"></i>Reporting</span></span>
+        <span class="seg" id="metric"><button data-m="jobs">Jobs</button><button data-m="shifts">Job shifts</button></span></div>
+      <div class="fig" id="wfig"><svg id="wsvg" role="img" aria-label="Jobs per week"></svg></div>
+      <p class="note" style="margin:6px 0 0">Click a week to zoom the dates to it.</p>
+    </div>
+  </div></section>
+
+  <section class="band" id="checks" style="padding-top:0"><div class="wrap">
+    <div class="chart-h"><h3 style="font-size:20px">Cells to check <span class="muted" id="chkc"></span></h3>
+      <span class="frow"><button class="chip" data-act="accept-all">Accept all suggestions</button><button class="chip" id="showdone" aria-pressed="false">Show answered</button></span></div>
+    <p class="note">These cells may not hold the number of jobs the counter guessed, or hold no structure reference it can read. Enter the right number once; it applies to every shift and examiner with the same job text, and is remembered in this browser.</p>
+    <div class="checks" id="chklist"></div>
+    <details class="more" id="candbox"><summary id="candsum"></summary>
+      <p class="note">These cells mention a structure but don't start with an EREC or Reporting line, so they aren't counted. Count any that are real jobs.</p>
+      <div class="checks" id="candlist"></div></details>
+  </div></section>
+
+  <section class="band report" style="padding-top:0"><div class="wrap">
+    <div class="toggles panel"><strong>Report</strong>
+      <span id="secs" class="frow"></span><span class="sp"></span>
+      <button class="btn pri" data-act="pdf">Download PDF</button><button class="btn" data-act="copy-sum">Copy summary</button><button class="btn" data-act="copy-jobs">Copy job list for Excel</button></div>
+    <div id="cpbox" hidden class="sec"><p class="note">Copying was blocked here; select the text below and copy it.</p><textarea class="cp" id="cptxt" readonly></textarea></div>
+
+    <div class="sec panel" data-s="activity"><h3>Site work, reporting and allocation</h3><div class="grid2"><div class="bars" id="r-cat"></div><div class="bars" id="r-alloc"></div></div></div>
+    <div class="sec panel" data-s="types"><h3>Exam types and night shifts</h3><p class="note" style="margin-top:-4px">A job can carry more than one type (Detailed (ROPES) counts under Detailed and Rope), so these rows can add up to more than the total.</p><div class="bars" id="r-types"></div></div>
+    <div class="sec panel" data-s="examiners"><h3>By examiner</h3><div class="scroll"><table class="stack" id="r-ex"></table></div></div>
+    <div class="sec panel" data-s="nights"><h3>Night shifts</h3><div class="scroll"><table class="stack" id="r-night"></table></div></div>
+    <div class="sec panel" data-s="jobs"><div class="chart-h"><h3>Job list</h3><input type="search" id="jq" placeholder="Search ref, examiner, text" aria-label="Search jobs"></div><div class="scroll"><table class="stack" id="r-jobs"></table></div><p id="jmore"></p></div>
+
+    <details class="set sec panel"><summary>Settings and how jobs are counted</summary>
+      <div class="frow"><span class="flab">Night shift</span>starts after <input type="time" id="s-after"> <label class="frow" style="gap:6px"><input type="checkbox" id="s-early"> or before <input type="time" id="s-before"></label></div>
+      <p class="note">The start time comes from the "Shift Times:" (or "Possession:") line. Cells without one use the shift pattern column (8N, 10N…) or the purple night-shift fill.</p>
+      <div class="frow"><span class="flab">Sheets</span><span id="s-sheets" class="frow"></span></div>
+      <div class="note">
+        <p><b>Site work</b> is any cell whose EREC line doesn't mention reporting (e.g. "EREC Y3 - KATE"); <b>Reporting</b> is "EREC REPORTING Y3", "Report Writing:" and similar. Notes typed above the EREC line are skipped. Leave, training and Flexible Friday cells are ignored. The EW, Safety Crit, Marine sheet is off by default; switch it on under Roster sheet to include it or look at it on its own.</p>
+        <p><b>Jobs</b> are structures (ECM1_K454BR, MVL3_61): SMJ2_3 &amp; 7 is two, signal gantries listed under MVN2_SIGNAL GANTRIES as K1229 &amp; K1255 are two, HAY2_20/B2 and 20/B4 is two, three MVL3 lines are three. A job is counted once in the date range, however many days or examiners it has. <b>Job shifts</b> counts each job once per day: if Adam Schofield and Gavin Harris are both on MVL2_29 on the same day, that is one job shift. The same applies to cells with no structure ref: two examiners' cells for the same job on the same day count once even if their notes differ. The examiner table still shows each examiner's own shifts. Exam type comes from the "Exam Type:" line and the EREC line.</p>
+        <p><b>Allocation</b> comes from the column: named examiners are rostered; TO ROSTER and REPLANS are still to roster; Subcon and Other Teams are sent out; cancellation, contingency-not-required and removed columns are off by default. <b>Status</b> uses the Key colours: yellow is a query, pale yellow (or the word contingency) is a contingency shift.</p>
+      </div>
+      <p><button class="btn" data-act="clear-ov">Clear my answers for this file</button></p>
+    </details>
+  </div></section>
+</main>
+<div class="toast" id="toast"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+const Core = (() => {
+  const TYPES = [
+    { k: 'detailed', n: 'Detailed exam', re: /DETAIL|DETAIED|DETIAL|\bDE\b/ },
+    { k: 'tunnel', n: 'Tunnel exam', re: /TUNNEL/ },
+    { k: 'visual', n: 'Visual exam', re: /VISUAL|\bVE\b/ },
+    { k: 'underwater', n: 'Underwater exam', re: /UNDER\s*WATER|\bUW\b|U\/W|\bDIVE\b|DIVING|PADDLE/ },
+    { k: 'additional', n: 'Additional exam', re: /ADDITIONAL|ADDITONAL|\bADD\b/ },
+    { k: 'ropes', n: 'Rope exam', re: /ROPE|ROPER|IRATA|AID CLIMB/ },
+    { k: 'none', n: 'No exam type', re: null }
+  ];
+  const LABEL = /^\s*(post\s*code|postcode|access|plant|shift\s*times?|shifts?\s*[:\d]|enabling|notes?\b|reporting\s*:|no\.?\s*of\s*examiners|examiners?\s*\/?s?\s*:|es\s*:|po\b|tm\s*:|hce\s*:|possession\s*:|id\s*:|info|exam\s*week|ropes\s*-\s*vertex|contact)/i;
+  const LATE = /^\s*(notes?\b|reporting\s*:|enabling)/i;
+  const ALLOC = [
+    { k: 'rostered', n: 'Rostered to an examiner' },
+    { k: 'toroster', n: 'To be rostered / replans' },
+    { k: 'subcon', n: 'Subcon & other teams' },
+    { k: 'removed', n: 'Cancelled / removed' }
+  ];
+  const POOLS = [
+    { k: 'toroster', re: /TO ROSTER|REPLAN/i },
+    { k: 'subcon', re: /SUBCON|SUB CON|OTHER TEAMS/i },
+    { k: 'removed', re: /CANCEL|NOT REQUIRED|REMOVED/i }
+  ];
+  const pad = n => String(n).padStart(2, '0');
+
+  function serialToISO(n) {
+    const d = new Date(Math.round((n - 25569) * 86400000));
+    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+  }
+  function strToISO(s) {
+    const m = String(s).match(/^\s*(?:[A-Za-z]{3,9},?\s+)?(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})\s*$/);
+    if (!m) return null;
+    let y = +m[3]; if (y < 100) y += 2000;
+    if (+m[2] < 1 || +m[2] > 12 || +m[1] < 1 || +m[1] > 31) return null;
+    return y + '-' + pad(+m[2]) + '-' + pad(+m[1]);
+  }
+  function cellDate(cell) {
+    if (!cell) return null;
+    if (typeof cell.v === 'number' && cell.v > 36000 && cell.v < 80000 && (cell.isDate || cell.dateCol)) return serialToISO(cell.v);
+    if (cell.v instanceof Date) return cell.v.getFullYear() + '-' + pad(cell.v.getMonth() + 1) + '-' + pad(cell.v.getDate());
+    if (typeof cell.v === 'string') return strToISO(cell.v);
+    return null;
+  }
+  const txt = cell => cell == null || cell.v == null ? '' : String(cell.v).replace(/\r\n?/g, '\n');
+
+  // ---------- structure references ----------
+  const ELR_US = /(?<![A-Z0-9])([A-Z]{2,4}\d?)_\s*/g;
+  const ID = /^#?((?:[A-Z]{1,3}(?=\d))?\d+[A-Z]{0,3}\d{0,2}(?:\/[A-Z]{1,2}\d{0,3}[A-Z]?)?(?:#[A-Z]?\d+)?)(?![A-Z0-9])/;
+  function parseSeg(prefix, seg, out, flags) {
+    seg = seg.replace(/\([^)]*\)?/g, ' ').replace(/\s[-–]\s.*$/, '').replace(/\s+-\s*$/, '');
+    if (/\d\s*[-–]\s*\d/.test(seg) || /\d\s+TO\s+\d/.test(seg)) flags.add('Contains a range of numbers');
+    let prev = null;
+    for (const raw of seg.split(/\s*(?:&|,|\+|;|\bAND\b)\s*/)) {
+      const t = raw.trim();
+      if (!t) continue;
+      let m = prev && t.match(/^([A-Z]{1,2}\d+[A-Z]?)(?![A-Z0-9\/])/);
+      if (m) { out.push(prefix + '_' + prev.base + prev.sep + m[1]); continue; }
+      m = t.match(ID);
+      if (m) {
+        const id = m[1];
+        const two = id.match(/^([A-Z]{1,3}\d{3,}[A-Z]?)\/([A-Z]{1,3}\d{3,}[A-Z]?)$/);
+        if (two) { out.push(prefix + '_' + two[1], prefix + '_' + two[2]); prev = null; continue; }
+        out.push(prefix + '_' + id);
+        const sep = id.includes('/') ? '/' : id.includes('#') ? '#' : null;
+        prev = sep ? { base: id.split(sep)[0], sep } : null;
+      }
+    }
+  }
+  function pureLine(U) {
+    let s = U.replace(/\([^)]*\)?/g, ' ').replace(/\s[-–]\s.*$/, '').trim();
+    const m = s.match(/^([A-Z]{2,4}\d?)\s*[_\- ]?\s*(\d+[A-Z]{0,3}\d{0,2}(?:\/[A-Z]{1,2}\d{0,3}[A-Z]?)?)((?:\s*(?:,|&|\bAND\b)\s*\d+[A-Z0-9\/]*)*)\s*$/);
+    if (!m || /^(WK|WEEK|NO|OF|DAY|DAYS|TM|PO|ES|CS|GH|LG|SHIFT|X)$/.test(m[1])) return null;
+    return m;
+  }
+  const BL = /^(WK|WEEK|WEEKS|EXAM|SAT|SUN|MON|TUE|TUES|WED|WEDS|THU|THUR|THURS|FRI|NO|OF|DAY|DAYS|TM|PO|ES|CS|ID|X|AND|THE|FOR|ALL|ON|IN|AT|TO|BY|UP|CH|PTS|COSS|HCE|RRV|LP|LA|GH|LG|SHIFT|SHIFTS|ROPES|NOTE|PAGE)$/;
+  function refsInLine(line, late, out, flags, st) {
+    const U = line.toUpperCase().replace(/\b\d{1,2}[:.]\d{2}\b/g, ' ');
+    const n0 = out.length;
+    const pm = pureLine(U);
+    if (pm) { parseSeg(pm[1], pm[2] + (pm[3] || ''), out, flags); st.last = pm[1]; return; }
+    const cont = U.match(/^\s*(\d+\/[A-Z]{1,2}\d+[A-Z]?)\s*$/);
+    if (cont && st.last) { out.push(st.last + '_' + cont[1]); return; }
+    if (st.last && !late) {
+      const bare = U.replace(/\([^)]*\)?/g, ' ').trim();
+      const toks = bare.split(/\s*(?:&|,|\+|\bAND\b)\s*/).map(x => x.trim()).filter(Boolean);
+      if (toks.length && toks.every(x => /^[A-Z]{1,2}\d{2,}[A-Z]{0,2}$/.test(x) && !/^(WK|NO|TM|PO|ES|CS|X)\d/.test(x))) { toks.forEach(x => out.push(st.last + '_' + x)); return; }
+    }
+    if (late) return;
+    const ms = [...U.matchAll(ELR_US)];
+    ms.forEach((m, i) => {
+      const end = m.index + m[0].length;
+      const stop = i + 1 < ms.length ? ms[i + 1].index : U.length;
+      parseSeg(m[1], U.slice(end, stop), out, flags);
+      st.last = m[1];
+    });
+    if (out.length > n0) return;
+    for (const m of U.matchAll(/(?<![A-Z0-9])([A-Z]{2,4}\d)\s?-\s?((?:[A-Z]{1,2}(?=\d))?\d+[A-Z]{0,3}\d{0,2}(?:\/[A-Z]{1,2}\d{0,3}[A-Z]?)?)(?![A-Z0-9])/g)) { out.push(m[1] + '_' + m[2]); st.last = m[1]; }
+    if (out.length > n0) return;
+    const ls = U.match(/^\s*([A-Z]{2,4}\d?)\s+((?:[A-Z]{1,3}(?=\d{3}))?\d+[A-Z]{0,3}\d{0,2}(?:\/[A-Z]{1,2}\d{0,3}[A-Z]?)?)(?![0-9:\/.])/);
+    if (ls && !BL.test(ls[1])) { out.push(ls[1] + '_' + ls[2]); st.last = ls[1]; return; }
+    const lp = U.match(/^\s*([A-Z]{2,4}\d)\b/);
+    if (lp && !BL.test(lp[1])) st.last = lp[1];
+  }
+
+  // ---------- one roster cell ----------
+  function parseCell(text, ctx = {}) {
+    const lines = text.split('\n');
+    let di = lines.findIndex(l => /^\s*EREC\b/i.test(l));
+    if (di < 0) di = lines.findIndex(l => /REPORT\s*WRIT|^\s*REPORTING\b/i.test(l));
+    const e = { text, cat: null, refs: [], tags: [], flag: null, startMin: null, start: null, shiftLine: '', expected: null, candidate: false };
+    const U = text.toUpperCase();
+    e.status = ctx.fill === 'FFFF00' ? 'query' : (ctx.fill === 'FFFFCC' || /CONTINGENCY|\bCONT\.? SHIFT/.test(U)) ? 'contingency' : 'confirmed';
+    e.patternNight = /^\s*\d+\s*N\s*$/i.test(ctx.pattern || '');
+    e.fillNight = ctx.fill === '9A80F8';
+    const flags = new Set();
+    const refs = [];
+    if (di < 0) {
+      // not marked as site work or reporting: note it if it names a structure
+      const out = [];
+      const st0 = {}; lines.forEach(l => refsInLine(l, false, out, new Set(), st0));
+      const any = [...U.matchAll(ELR_US)].length;
+      if (any && out.length) { e.candidate = true; e.refs = [...new Set(out.map(norm))]; e.gk = groupKey(lines, 0); e.jk = null; }
+      return e;
+    }
+    const def = lines[di];
+    e.cat = /REPORT/i.test(def) ? 'reporting' : 'site';
+    e.defLine = def.trim();
+    let late = false, examType = null, typeSrc = [def]; const st = {};
+    let firstBody = 0;
+    for (let i = di; i < lines.length; i++) {
+      const l = lines[i];
+      if (!l.trim()) continue;
+      const et = l.match(/^\s*exam\s*type\s*:?\s*(.*)$/i);
+      if (et) { examType = et[1]; refsInLine(et[1], false, refs, flags, st); continue; }
+      const stm = l.match(/^\s*(shift\s*times?|possession)\s*:?\s*(.*)$/i);
+      if (stm && !e.shiftLine) { e.shiftLine = stm[2].trim(); }
+      if (i > di && LATE.test(l)) late = true;
+      if (i > di && LABEL.test(l)) continue;
+      if (i > di && firstBody < 2) { typeSrc.push(l); firstBody++; }
+      refsInLine(l, late, refs, flags, st);
+    }
+    if (examType != null) typeSrc.push(examType);
+    const ts = typeSrc.join(' ').toUpperCase();
+    e.tags = TYPES.filter(t => t.re && t.re.test(ts)).map(t => t.k);
+    if (!e.tags.length) e.tags = ['none'];
+    if (examType) {
+      const ET = examType.toUpperCase();
+      let exp = 0, hit = false;
+      for (const m of ET.matchAll(/\(\s*X\s*(\d+)/g)) { exp += +m[1]; hit = true; }
+      const m2 = ET.match(/(\d+)\s*EXAMS?\b/);
+      if (m2) { exp = +m2[1]; hit = true; }
+      if (hit) e.expected = exp;
+    }
+    // shift start time
+    const sm = (e.shiftLine || '').match(/\b([01]?\d|2[0-3])[:.]([0-5]\d)\b|\b([01]\d|2[0-3])([0-5]\d)\b/);
+    if (sm) { const h = +(sm[1] ?? sm[3]), mi = +(sm[2] ?? sm[4]); e.startMin = h * 60 + mi; e.start = pad(h) + ':' + pad(mi); }
+    e.refs = [...new Set(refs.map(norm))];
+    if (!e.refs.length) flags.add('No structure reference found');
+    if (e.expected != null && e.expected !== e.refs.length) flags.add('Exam type says ' + e.expected + ', found ' + e.refs.length + ' refs');
+    if (/\b(VARIOUS|MULTIPLE|MULTIPE|LIST BELOW)\b/.test(U) && !e.refs.length) flags.add('Mentions multiple structures');
+    e.flag = flags.size ? [...flags].join(' · ') : null;
+    e.gk = groupKey(lines, di);
+    e.jk = jobKey(lines, di);
+    return e;
+  }
+  // identity for a job with no readable ref: the first line under the EREC line, so the same job
+  // written slightly differently in two examiners' cells still counts once
+  function jobKey(lines, di) {
+    const body = lines.slice(di + 1).map(l => l.trim()).filter(l => l && !LABEL.test(l) && !/^exam\s*type/i.test(l));
+    const k = (body[0] || lines[di] || '').toUpperCase().replace(/\([^)]*\)?/g, ' ').replace(/[^A-Z0-9]+/g, ' ').trim();
+    return k || null;
+  }
+  const norm = r => r.replace(/\s+/g, '').toUpperCase();
+  function groupKey(lines, di) {
+    return lines.slice(di)
+      .filter(l => !/^\s*shifts?\s*[:\d]/i.test(l) && !/\b\d+(\.\d+)?\s*of\s*\d+(\.\d+)?\b/i.test(l) && !/^\s*(notes?|reporting|enabling)\b/i.test(l))
+      .join(' ').toUpperCase().replace(/\s+/g, ' ').trim().slice(0, 400);
+  }
+
+  // ---------- one sheet ----------
+  // grid: { rows, cols, cell(r,c) -> {v, isDate, fill} | null, addr(r,c) }
+  function analyseSheet(name, grid) {
+    const R = Math.min(grid.rows, 2000), C = Math.min(grid.cols, 400);
+    const res = { name, ok: false, reason: '', examiners: [], days: [], entries: [], other: 0 };
+    let dateCol = -1, hdrRow = -1, nameRow = -1;
+    for (let r = 0; r < Math.min(R, 20); r++) for (let c = 0; c < Math.min(C, 30); c++) {
+      const t = txt(grid.cell(r, c)).trim().toUpperCase();
+      if (t === 'DATE' && dateCol < 0) { dateCol = c; hdrRow = r; }
+      if (t === 'NAME' && nameRow < 0) nameRow = r;
+    }
+    if (dateCol < 0) {
+      let best = 0;
+      for (let c = 0; c < Math.min(C, 30); c++) {
+        let n = 0;
+        for (let r = 0; r < R; r++) { const x = grid.cell(r, c); if (x && x.isDate) n++; }
+        if (n > best) { best = n; dateCol = c; }
+      }
+      if (best < 5) { res.reason = 'No date column found'; return res; }
+    }
+    const dayRows = [];
+    for (let r = 0; r < R; r++) {
+      const x = grid.cell(r, dateCol);
+      if (!x) continue;
+      const iso = cellDate({ ...x, dateCol: true });
+      if (iso && r !== hdrRow) dayRows.push({ r, date: iso });
+    }
+    if (dayRows.length < 3) { res.reason = 'Too few dated rows'; return res; }
+    const first = dayRows[0].r;
+    if (nameRow < 0 || nameRow >= first) {
+      for (let r = first - 1; r >= 0; r--) {
+        let n = 0; for (let c = dateCol + 1; c < C; c++) if (txt(grid.cell(r, c)).trim()) n++;
+        if (n >= 2) { nameRow = r; break; }
+      }
+    }
+    if (hdrRow < 0) hdrRow = 0;
+    const SKIP = /^(SHIFT PATTERN|ON-?CALL|DAY|TEAM|NAME|DATE|WEEK NUMBER|PRIMARY ROUTE|COMPETENCY)$/i;
+    for (let c = dateCol + 1; c < C; c++) {
+      const h = txt(grid.cell(hdrRow, c)).trim();
+      if (/^(shift pattern|on-?call)$/i.test(h)) continue;
+      let nm = txt(grid.cell(nameRow, c)).split('\n')[0].trim();
+      let team = hdrRow !== nameRow ? h : '';
+      if (hdrRow === nameRow) { nm = h.split('\n')[0].trim(); }
+      if (!nm || SKIP.test(nm) || nm.length > 40) continue;
+      const pc = /^shift pattern$/i.test(txt(grid.cell(hdrRow, c + 1)).trim()) ? c + 1 : -1;
+      nm = nm.replace(/\s+/g, ' ');
+      const pool = POOLS.find(p => p.re.test(nm));
+      res.examiners.push({ col: c, name: nm, team: team && !SKIP.test(team) ? team : '', patCol: pc, alloc: pool ? pool.k : 'rostered' });
+    }
+    // week / period labels from columns left of the date column
+    let week = null, period = null;
+    for (let r = 0; r < first; r++) for (let c = 0; c < dateCol; c++) {
+      const t = txt(grid.cell(r, c)); const pm = t.match(/PERIOD\s*(\d+)/i); if (pm) period = +pm[1];
+    }
+    const byRow = new Map();
+    for (const d of dayRows) {
+      for (let c = 0; c < dateCol; c++) {
+        const t = txt(grid.cell(d.r, c));
+        const wm = t.match(/WEEK\s*(\d+)/i); if (wm) week = +wm[1];
+        const pm = t.match(/PERIOD\s*(\d+)/i); if (pm) period = +pm[1];
+      }
+      d.week = week; d.period = period; byRow.set(d.r, d);
+    }
+    // a "Period" label often sits in the row just above a week block
+    for (let i = 0; i < dayRows.length; i++) {
+      const d = dayRows[i];
+      if (i > 0 && d.r - dayRows[i - 1].r > 1) {
+        for (let r = dayRows[i - 1].r + 1; r < d.r; r++) for (let c = 0; c < dateCol; c++) {
+          const pm = txt(grid.cell(r, c)).match(/PERIOD\s*(\d+)/i);
+          if (pm) { const p = +pm[1]; for (let j = i; j < dayRows.length && (dayRows[j].period == null || dayRows[j].period <= p || dayRows[j].period === d.period); j++) dayRows[j].period = p; }
+        }
+      }
+    }
+    res.days = dayRows.map(d => ({ date: d.date, week: d.week, period: d.period }));
+    for (const ex of res.examiners) for (const d of dayRows) {
+      const cell = grid.cell(d.r, ex.col);
+      const t = txt(cell).trim();
+      if (!t) continue;
+      const pattern = ex.patCol >= 0 ? txt(grid.cell(d.r, ex.patCol)).trim() : '';
+      const p = parseCell(t, { fill: cell && cell.fill ? String(cell.fill).slice(-6).toUpperCase() : null, pattern });
+      if (!p.cat && !p.candidate) { res.other++; continue; }
+      p.id = name + '!' + grid.addr(d.r, ex.col);
+      p.addr = grid.addr(d.r, ex.col);
+      p.sheet = name; p.date = d.date; p.week = d.week; p.period = d.period;
+      p.examiner = ex.name; p.team = ex.team; p.pattern = pattern; p.alloc = ex.alloc;
+      res.entries.push(p);
+    }
+    res.ok = res.examiners.length > 0;
+    if (!res.ok) res.reason = 'No examiner columns found';
+    return res;
+  }
+  return { TYPES, ALLOC, parseCell, analyseSheet, serialToISO };
+})();
+if (typeof module !== 'undefined') module.exports = Core;
+
+</script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+const TYPES = Core.TYPES, ALLOC = Core.ALLOC;
+const CATS = [{ k: 'site', n: 'Site work' }, { k: 'reporting', n: 'Reporting' }];
+const STAT = [{ k: 'confirmed', n: 'Confirmed' }, { k: 'query', n: 'Queries' }, { k: 'contingency', n: 'Contingency' }];
+const SECS = [{ k: 'weeks', n: 'Week chart' }, { k: 'activity', n: 'Activity & allocation' }, { k: 'types', n: 'Exam types' }, { k: 'examiners', n: 'Examiners' }, { k: 'nights', n: 'Night shifts' }, { k: 'jobs', n: 'Job list' }];
+const pad = n => String(n).padStart(2, '0');
+const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
+const fmt = (s, o) => pd(s).toLocaleDateString('en-GB', o || { weekday: 'short', day: 'numeric', month: 'short' });
+const today = () => iso(new Date());
+const satOf = s => { const d = pd(s); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); return iso(d); };
+const hm = s => { const [h, m] = (s || '0:0').split(':').map(Number); return h * 60 + m; };
+const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+
+const defF = () => ({ from: null, to: null, sheets: {}, cats: { site: 1, reporting: 1 }, types: Object.fromEntries(TYPES.map(t => [t.k, 1])), night: 'all', status: { confirmed: 1, query: 1, contingency: 1 }, alloc: { rostered: 1, toroster: 1, subcon: 1, removed: 0 }, ex: null });
+let F = Object.assign(defF(), store.get('rjc-f', {}), { from: null, to: null });
+const SET = Object.assign({ after: '18:00', early: true, before: '06:00' }, store.get('rjc-s', {}));
+const SEC = Object.assign(Object.fromEntries(SECS.map(s => [s.k, 1])), store.get('rjc-sec', {}));
+let metric = store.get('rjc-m', 'jobs');
+let S = { file: '', sheets: [], entries: [], weeks: [], wkMap: new Map(), examiners: [], ov: {}, showDone: false, jobLimit: 150 };
+const saveF = () => store.set('rjc-f', { ...F, from: null, to: null });
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2200); }
+
+// ---------- theme ----------
+const sysDark = () => { const t = document.documentElement.dataset.theme; if (t === 'dark') return true; if (t === 'light') return false; try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } };
+let mode = store.get('rjc-mode', null) || (sysDark() ? 'dark' : 'light');
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', mode === 'dark');
+  document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode));
+}
+$('#theme').addEventListener('click', e => { const b = e.target.closest('[data-mode]'); if (!b) return; mode = b.dataset.mode; store.set('rjc-mode', mode); applyTheme(); drawWeeks(); });
+applyTheme();
+
+// ---------- loading ----------
+function gridOf(ws) {
+  if (!ws || !ws['!ref']) return { rows: 0, cols: 0, cell: () => null, addr: () => '' };
+  const rg = XLSX.utils.decode_range(ws['!ref']);
+  return {
+    rows: rg.e.r + 1, cols: rg.e.c + 1,
+    addr: (r, c) => XLSX.utils.encode_cell({ r, c }),
+    cell: (r, c) => {
+      const x = ws[XLSX.utils.encode_cell({ r, c })];
+      if (!x || x.v == null) return null;
+      let fill = null;
+      const st = x.s;
+      if (st && st.patternType && st.patternType !== 'none' && st.fgColor && st.fgColor.rgb) fill = String(st.fgColor.rgb).slice(-6).toUpperCase();
+      return { v: x.v, isDate: x.t === 'd' || (x.t === 'n' && !!x.z && XLSX.SSF.is_date(x.z)), fill };
+    }
+  };
+}
+function status(m) { $('#status').textContent = m; }
+async function loadFile(file) {
+  if (!file) return;
+  status('Reading ' + file.name + '…');
+  await new Promise(r => setTimeout(r, 30));
+  try {
+    const buf = await file.arrayBuffer();
+    status('Reading ' + file.name + ' (' + Math.round(buf.byteLength / 1024) + ' KB)…');
+    await new Promise(r => setTimeout(r, 30));
+    const wb = XLSX.read(buf, { type: 'array', cellStyles: true, cellNF: true });
+    useWorkbook(wb, file.name);
+  } catch (err) {
+    status('Could not read that file: ' + err.message);
+  }
+}
+function useWorkbook(wb, name) {
+  S.file = name;
+  S.sheets = wb.SheetNames.map(n => {
+    const res = Core.analyseSheet(n, gridOf(wb.Sheets[n]));
+    return { name: n, res, include: res.ok && res.entries.length > 0 && res.examiners.some(e => e.patCol >= 0) };
+  }).filter(s => s.res.ok);
+  if (!S.sheets.some(s => s.include)) { status('No roster sheets found: expected a "Date" column with examiner names across the top.'); return; }
+  F.sheets = F.sheets || {};
+  for (const s of S.sheets) if (!(s.name in F.sheets)) F.sheets[s.name] = /\bEW\b|SAFETY|MARINE/i.test(s.name) ? 0 : 1;
+  S.ov = store.get('rjc-ov:' + name, {});
+  $('#fname').textContent = name;
+  $('#empty').hidden = true; $('#app').hidden = false;
+  rebuild();
+  preset('thisweek');
+}
+function rebuild() {
+  S.entries = S.sheets.filter(s => s.include).flatMap(s => s.res.entries);
+  const dates = new Map();
+  for (const s of S.sheets.filter(s => s.include)) for (const d of s.res.days) if (!dates.has(d.date)) dates.set(d.date, d);
+  const wk = new Map();
+  for (const [date, d] of [...dates].sort((a, b) => a[0] < b[0] ? -1 : 1)) {
+    const st = satOf(date);
+    if (!wk.has(st)) wk.set(st, { start: st, end: addDays(st, 6), no: d.week, period: d.period });
+    const w = wk.get(st); if (w.no == null) w.no = d.week; if (w.period == null) w.period = d.period;
+  }
+  S.weeks = [...wk.values()];
+  S.min = S.weeks.length ? S.weeks[0].start : today(); S.max = S.weeks.length ? S.weeks.at(-1).end : today();
+  const ex = new Map();
+  for (const s of S.sheets.filter(s => s.include)) for (const x of s.res.examiners) if (x.alloc === 'rostered' && !ex.has(x.name)) ex.set(x.name, { team: x.team || 'Other', sheet: s.name });
+  S.examiners = [...ex].map(([name, v]) => ({ name, team: v.team, sheet: v.sheet }));
+  const wo = S.weeks.map(w => `<option value="${w.start}">${w.no != null ? 'Wk ' + w.no : 'Week of'} · ${esc(fmt(w.start, { day: 'numeric', month: 'short', year: '2-digit' }))}</option>`).join('');
+  $('#wkfrom').innerHTML = '<option value="">From week…</option>' + wo;
+  $('#wkto').innerHTML = '<option value="">To week…</option>' + wo;
+  buildStatic();
+}
+
+// ---------- effective values ----------
+function prep() {
+  const after = hm(SET.after), before = hm(SET.before);
+  S.keyInfo = new Map();
+  for (const e of S.entries) {
+    const o = S.ov[e.gk];
+    let cat = e.cat, keys = e.refs, pend = false;
+    if (o) {
+      if (o.cat) cat = o.cat === 'none' ? null : o.cat;
+      if (o.count != null) keys = Array.from({ length: o.count }, (_, i) => '~' + (e.jk || e.gk) + '#' + i);
+    } else {
+      if (e.candidate) cat = null;
+      if (e.flag) pend = true;
+    }
+    if (!keys.length && !(o && o.count === 0)) keys = ['~' + (e.jk || e.gk) + '#0'];
+    e._cat = cat; e._keys = keys; e._pend = pend;
+    e._night = e.startMin != null ? (e.startMin > after || (SET.early && e.startMin < before)) : (e.patternNight || e.fillNight);
+    for (const k of keys) if (!S.keyInfo.has(k)) S.keyInfo.set(k, e);
+  }
+}
+function pass(e, skip) {
+  if (!e._cat) return false;
+  if (skip !== 'date' && F.from && e.date < F.from) return false;
+  if (skip !== 'date' && F.to && e.date > F.to) return false;
+  if (skip !== 'sheets' && F.sheets[e.sheet] === 0) return false;
+  if (skip !== 'cats' && !F.cats[e._cat]) return false;
+  if (skip !== 'alloc' && !F.alloc[e.alloc]) return false;
+  if (skip !== 'status' && !F.status[e.status]) return false;
+  if (skip !== 'ex' && F.ex && !F.ex.includes(e.examiner)) return false;
+  if (skip !== 'night' && F.night === 'night' && !e._night) return false;
+  if (skip !== 'night' && F.night === 'day' && e._night) return false;
+  if (skip !== 'types' && !e.tags.some(t => F.types[t])) return false;
+  return true;
+}
+const uniq = list => { const s = new Set(); for (const e of list) for (const k of e._keys) s.add(k); return s.size; };
+// one entry per job per day, however many examiners are on it
+const jdKey = e => e.date + '|' + e._keys.slice().sort().join(',');
+const jdays = list => new Set(list.map(jdKey)).size;
+function groupJD(list) { const m = new Map(); for (const e of list) { const k = jdKey(e); if (!m.has(k)) m.set(k, { e, ex: [] }); const g = m.get(k); const n = e.alloc === 'rostered' ? e.examiner : (ALLOC.find(a => a.k === e.alloc).n); if (!g.ex.includes(n)) g.ex.push(n); } return [...m.values()]; }
+const keyLabel = k => k.startsWith('~') ? null : k;
+
+// ---------- static controls ----------
+function chips(id, group, list, cls) {
+  $(id).innerHTML = list.map(o => `<button class="chip ${cls || ''}" data-g="${group}" data-k="${o.k}" aria-pressed="false">${esc(o.n)} <b></b></button>`).join('');
+}
+function buildStatic() {
+  S.SHEETS = S.sheets.filter(s => s.include).map(s => ({ k: s.name, n: s.name }));
+  chips('#f-sheets', 'sheets', S.SHEETS);
+  chips('#f-cats', 'cats', CATS);
+  chips('#f-types', 'types', TYPES);
+  chips('#f-alloc', 'alloc', ALLOC, 'g');
+  chips('#f-status', 'status', STAT, 'g');
+  $('#secs').innerHTML = SECS.map(s => `<button class="chip g" data-sec="${s.k}" aria-pressed="${!!SEC[s.k]}">${s.n}</button>`).join('');
+  const teams = [...new Set(S.examiners.filter(x => F.sheets[x.sheet] !== 0).map(x => x.team))];
+  $('#teams').innerHTML = teams.map(t => `<button class="chip" data-team="${esc(t)}">${esc(t)}</button>`).join('');
+  renderExList();
+  $('#s-sheets').innerHTML = S.sheets.map((s, i) => `<label class="frow" style="gap:6px"><input type="checkbox" data-sheet="${i}" ${s.include ? 'checked' : ''}> ${esc(s.name)} <span class="muted">(${s.res.entries.length} cells)</span></label>`).join('');
+  $('#s-after').value = SET.after; $('#s-before').value = SET.before; $('#s-early').checked = SET.early;
+}
+function renderExList() {
+  const q = ($('#exq').value || '').toLowerCase();
+  const by = new Map();
+  for (const e of S.entries) if (e.alloc === 'rostered' && e._cat !== null) by.set(e.examiner, (by.get(e.examiner) || 0) + 1);
+  $('#exlist').innerHTML = S.examiners.filter(x => F.sheets[x.sheet] !== 0).filter(x => !q || x.name.toLowerCase().includes(q) || x.team.toLowerCase().includes(q)).map(x =>
+    `<label><input type="checkbox" data-ex="${esc(x.name)}" ${!F.ex || F.ex.includes(x.name) ? 'checked' : ''}> ${esc(x.name)} <small>${esc(x.team)}</small></label>`).join('') || '<p class="muted">No match</p>';
+  $('#exsum').textContent = 'Examiners: ' + (!F.ex ? 'all' : F.ex.length === 1 ? F.ex[0] : F.ex.length + ' selected');
+}
+
+// ---------- presets ----------
+function preset(p) {
+  const t = today(), ws = satOf(t);
+  let a, b;
+  if (p === 'thisweek') { a = ws; b = addDays(ws, 6); }
+  else if (p === 'nextweek') { a = addDays(ws, 7); b = addDays(ws, 13); }
+  else if (p === 'next4') { a = ws; b = addDays(ws, 27); }
+  else if (p === 'period') {
+    const w = S.weeks.find(w => w.start === ws);
+    const per = w && w.period;
+    const pw = per != null ? S.weeks.filter(x => x.period === per) : [];
+    if (pw.length) { a = pw[0].start; b = pw.at(-1).end; } else { a = ws; b = addDays(ws, 27); }
+  }
+  else { a = S.min; b = S.max; }
+  F.from = a; F.to = b; F.preset = p;
+  render();
+}
+
+// ---------- render ----------
+function render() {
+  if (!S.entries.length) return;
+  prep();
+  $('#from').value = F.from || ''; $('#to').value = F.to || '';
+  $('#wkfrom').value = S.weeks.some(w => w.start === F.from) ? F.from : '';
+  $('#wkto').value = (S.weeks.find(w => w.end === F.to) || {}).start || '';
+  document.querySelectorAll('#presets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === F.preset));
+  document.querySelectorAll('#f-night button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === F.night));
+  document.querySelectorAll('#metric button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === metric));
+  for (const [g, list] of [['sheets', S.SHEETS], ['cats', CATS], ['types', TYPES], ['alloc', ALLOC], ['status', STAT]]) {
+    const base = S.entries.filter(e => pass(e, g));
+    for (const o of list) {
+      const btn = document.querySelector(`[data-g="${g}"][data-k="${CSS.escape(o.k)}"]`);
+      if (!btn) continue;
+      const sub = base.filter(e => g === 'sheets' ? e.sheet === o.k : g === 'cats' ? e._cat === o.k : g === 'types' ? e.tags.includes(o.k) : g === 'alloc' ? e.alloc === o.k : e.status === o.k);
+      btn.setAttribute('aria-pressed', !!F[g][o.k]);
+      btn.querySelector('b').textContent = uniq(sub);
+    }
+  }
+  document.querySelectorAll('[data-sec]').forEach(b => b.setAttribute('aria-pressed', !!SEC[b.dataset.sec]));
+  document.querySelectorAll('[data-s]').forEach(el => el.hidden = !SEC[el.dataset.s]);
+  renderExList();
+
+  const L = S.entries.filter(e => pass(e));
+  S.L = L;
+  const jobs = uniq(L), shifts = jdays(L), nights = L.filter(e => e._night);
+  const pendKeys = new Set(L.filter(e => e._pend).map(e => e.gk));
+  $('#hn').textContent = jobs.toLocaleString('en-GB');
+  $('#ht').textContent = (jobs === 1 ? 'job' : 'jobs') + ' on the roster';
+  $('#hs').textContent = (F.from ? fmt(F.from, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '') + ' to ' + (F.to ? fmt(F.to, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }) : '') + ' · ' + describeFilters();
+  const site = L.filter(e => e._cat === 'site'), rep = L.filter(e => e._cat === 'reporting');
+  const toR = L.filter(e => e.alloc === 'toroster');
+  $('#kpis').innerHTML = [
+    ['Site work jobs', uniq(site)], ['Reporting jobs', uniq(rep)], ['Job shifts', shifts], ['Night shifts', jdays(nights)], ['Still to roster', uniq(toR)]
+  ].map(([l, v]) => `<div class="kpi"><b>${v.toLocaleString('en-GB')}</b>${l}</div>`).join('');
+  const hp = $('#hpend');
+  hp.hidden = !pendKeys.size;
+  hp.textContent = '⚠ ' + plural(pendKeys.size, 'cell') + ' to check: counted as a best guess for now';
+  drawWeeks();
+  renderChecks();
+  renderReport(L);
+}
+function describeFilters() {
+  const parts = [];
+  const sh = (S.SHEETS || []).filter(o => F.sheets[o.k] !== 0); if (sh.length < (S.SHEETS || []).length) parts.push(sh.map(o => o.n).join(' + ') || 'no sheets');
+  const on = (list, g) => list.filter(o => F[g][o.k]);
+  const c = on(CATS, 'cats'); if (c.length < CATS.length) parts.push(c.map(o => o.n).join(' + ') || 'no activity');
+  const t = on(TYPES, 'types'); if (t.length < TYPES.length) parts.push(t.map(o => o.n.replace(' exam', '')).join(', ') || 'no exam types');
+  if (F.night !== 'all') parts.push(F.night === 'night' ? 'night shifts only' : 'day shifts only');
+  const a = on(ALLOC, 'alloc'); parts.push(a.length === ALLOC.length ? 'all allocations' : a.map(o => o.n.toLowerCase()).join(', '));
+  const s = on(STAT, 'status'); if (s.length < STAT.length) parts.push(s.map(o => o.n.toLowerCase()).join(', '));
+  if (F.ex) parts.push(F.ex.length === 1 ? F.ex[0] : F.ex.length + ' examiners');
+  return parts.join(' · ');
+}
+
+// ---------- weekly chart ----------
+const svg = $('#wsvg');
+function drawWeeks() {
+  if (!S.L) return;
+  const fromW = F.from ? satOf(F.from) : S.min;
+  const toW = F.to ? satOf(F.to) : S.max;
+  let ws = S.weeks.filter(w => w.start >= fromW && w.start <= toW);
+  if (ws.length < 6) {
+    const i0 = Math.max(0, S.weeks.findIndex(w => w.start >= fromW) - 2);
+    ws = S.weeks.slice(i0, i0 + Math.max(6, ws.length + 4));
+  }
+  const base = S.entries.filter(e => pass(e, 'date'));
+  const byW = new Map(ws.map(w => [w.start, { site: [], reporting: [] }]));
+  for (const e of base) { const b = byW.get(satOf(e.date)); if (b) b[e._cat].push(e); }
+  const val = arr => metric === 'jobs' ? uniq(arr) : jdays(arr);
+  const data = ws.map(w => { const b = byW.get(w.start); return { w, s: val(b.site), r: val(b.reporting), sel: (!F.from || w.end >= F.from) && (!F.to || w.start <= F.to) }; });
+  S.wdata = data;
+  $('#cht').textContent = (metric === 'jobs' ? 'Jobs' : 'Job shifts') + ' per week';
+  const W = svg.clientWidth, H = svg.clientHeight;
+  if (!W || !H) return;
+  const pl = 34, pr = 6, pt = 14, pb = 34;
+  const max = Math.max(4, ...data.map(d => d.s + d.r));
+  const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
+  const iw = W - pl - pr, ih = H - pt - pb, bw = iw / data.length;
+  const y = v => pt + ih - v / nice * ih;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = Math.round(nice * i / 4); g += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${v}</text>`; }
+  const every = Math.ceil(data.length / Math.max(1, Math.floor(iw / 52)));
+  data.forEach((d, i) => {
+    const x = pl + i * bw + bw * 0.14, w = Math.max(2, bw * 0.72), op = d.sel ? 1 : 0.35;
+    const hs = d.s / nice * ih, hr = d.r / nice * ih;
+    g += `<g data-wk="${d.w.start}" style="cursor:pointer" opacity="${op}"><title>${d.w.no != null ? 'Week ' + d.w.no + ', ' : ''}${fmt(d.w.start, { day: 'numeric', month: 'short' })}: ${d.s} site work, ${d.r} reporting</title>
+      <rect x="${pl + i * bw}" y="${pt}" width="${bw}" height="${ih}" fill="transparent"/>
+      <rect x="${x}" y="${y(d.s)}" width="${w}" height="${Math.max(0, hs)}" rx="2" fill="var(--blue)"/>
+      <rect x="${x}" y="${y(d.s + d.r)}" width="${w}" height="${Math.max(0, hr)}" rx="2" fill="var(--green)"/>
+      ${data.length <= 14 && d.s + d.r ? `<text x="${x + w / 2}" y="${y(d.s + d.r) - 4}" text-anchor="middle" font-size="11" fill="var(--ink)">${d.s + d.r}</text>` : ''}</g>`;
+    if (i % every === 0) g += `<text x="${pl + i * bw + bw / 2}" y="${H - pb + 15}" text-anchor="middle" font-size="11" fill="var(--muted)">${d.w.no != null ? 'Wk ' + d.w.no : ''}</text><text x="${pl + i * bw + bw / 2}" y="${H - pb + 28}" text-anchor="middle" font-size="10" fill="var(--muted)">${W > 520 ? fmt(d.w.start, { day: 'numeric', month: 'short' }) : ''}</text>`;
+  });
+  svg.innerHTML = g;
+}
+const ro = new ResizeObserver(() => drawWeeks()); ro.observe(svg);
+svg.addEventListener('click', ev => { const t = ev.target.closest('[data-wk]'); if (!t) return; F.from = t.dataset.wk; F.to = addDays(t.dataset.wk, 6); F.preset = null; render(); });
+
+// ---------- checks ----------
+function groupsOf(pred) {
+  const m = new Map();
+  for (const e of S.entries) {
+    if (F.from && e.date < F.from) continue; if (F.to && e.date > F.to) continue;
+    if (!pred(e)) continue;
+    if (!m.has(e.gk)) m.set(e.gk, { gk: e.gk, e, n: 0, dates: [], ex: new Set() });
+    const g = m.get(e.gk); g.n++; g.dates.push(e.date); g.ex.add(e.examiner);
+  }
+  return [...m.values()].sort((a, b) => a.dates[0] < b.dates[0] ? -1 : 1);
+}
+function suggest(e) { return e.expected != null ? e.expected : e.refs.length || 1; }
+function card(g, i, kind) {
+  const e = g.e, o = S.ov[g.gk];
+  const cat = o && o.cat ? o.cat : (kind === 'cand' ? 'none' : e.cat);
+  const cnt = o && o.count != null ? o.count : (kind === 'cand' ? (e.refs.length || 1) : suggest(e));
+  const ds = [...new Set(g.dates)];
+  const why = kind === 'cand' ? 'Not marked EREC or Reporting' : e.flag;
+  return `<div class="chk ${o ? 'done' : ''}" data-i="${i}" data-kind="${kind}">
+    <div class="why">${esc(why)}${o ? ' · answered' : ''}</div>
+    <div class="muted" style="font-size:13px">${esc(plural(g.n, 'cell'))} · ${esc(ds.slice(0, 3).map(d => fmt(d, { day: 'numeric', month: 'short' })).join(', '))}${ds.length > 3 ? '…' : ''} · ${esc([...g.ex].slice(0, 3).join(', '))}${g.ex.size > 3 ? '…' : ''}</div>
+    <pre>${esc(e.text.split('\n').slice(0, 14).join('\n'))}</pre>
+    ${e.refs.length ? `<div style="font-size:13px">Refs read: ${e.refs.map(r => `<span class="tag">${esc(r)}</span>`).join('')}</div>` : ''}
+    <div class="row"><label>Jobs <input type="number" min="0" max="200" value="${cnt}" aria-label="Number of jobs"></label>
+      <select aria-label="Count as"><option value="site" ${cat === 'site' ? 'selected' : ''}>Site work</option><option value="reporting" ${cat === 'reporting' ? 'selected' : ''}>Reporting</option><option value="none" ${cat === 'none' ? 'selected' : ''}>Not a job</option></select>
+      <button class="btn pri" data-act="save-chk">Save</button>${o ? '<button class="btn" data-act="undo-chk">Undo</button>' : ''}</div></div>`;
+}
+function renderChecks() {
+  const inScope = e => F.alloc[e.alloc] && (!F.ex || F.ex.includes(e.examiner));
+  const fl = groupsOf(e => e.flag && inScope(e) && (S.showDone || !S.ov[e.gk]));
+  const done = groupsOf(e => e.flag && inScope(e) && S.ov[e.gk]).length;
+  const pend = groupsOf(e => e.flag && inScope(e) && !S.ov[e.gk]).length;
+  S.cg = fl;
+  $('#chkc').textContent = `(${pend} to check${done ? ', ' + done + ' answered' : ''}, in these dates)`;
+  $('#chklist').innerHTML = fl.length ? fl.map((g, i) => card(g, i, 'flag')).join('') : '<p class="muted">Nothing to check in these dates.</p>';
+  const cd = groupsOf(e => e.candidate && inScope(e));
+  S.cd = cd;
+  $('#candbox').hidden = !cd.length;
+  $('#candsum').textContent = `Possible jobs not marked as site work or reporting (${cd.length})`;
+  $('#candlist').innerHTML = cd.map((g, i) => card(g, i, 'cand')).join('');
+  $('#showdone').setAttribute('aria-pressed', S.showDone);
+}
+function saveOv() { store.set('rjc-ov:' + S.file, S.ov); }
+
+// ---------- report ----------
+function barRows(rows, max, cls) {
+  return rows.map(r => `<div class="bar"><span>${esc(r.n)}</span><span class="track"><i class="${cls || ''}" style="width:${max ? (r.j / max * 100).toFixed(1) : 0}%"></i></span><span class="num"><b>${r.j}</b> <small>${esc(plural(r.s, 'job shift'))}</small></span></div>`).join('');
+}
+function renderReport(L) {
+  const cat = CATS.map(c => { const a = L.filter(e => e._cat === c.k); return { n: c.n, j: uniq(a), s: jdays(a) }; });
+  const al = ALLOC.map(c => { const a = L.filter(e => e.alloc === c.k); return { n: c.n, j: uniq(a), s: jdays(a) }; }).filter(r => F.alloc[ALLOC.find(a => a.n === r.n).k]);
+  const mx1 = Math.max(1, ...cat.map(r => r.j), ...al.map(r => r.j));
+  $('#r-cat').innerHTML = '<p class="muted" style="margin:0;font-size:13px">Activity</p>' + barRows(cat, mx1);
+  $('#r-alloc').innerHTML = '<p class="muted" style="margin:0;font-size:13px">Allocation</p>' + barRows(al, mx1, 'g');
+  const ty = TYPES.filter(t => F.types[t.k]).map(t => { const a = L.filter(e => e.tags.includes(t.k)); return { n: t.n, j: uniq(a), s: jdays(a) }; });
+  const ni = L.filter(e => e._night); ty.push({ n: 'Night shifts', j: uniq(ni), s: jdays(ni) });
+  $('#r-types').innerHTML = barRows(ty, Math.max(1, ...ty.map(r => r.j)));
+
+  // examiners
+  const exm = new Map();
+  for (const e of L) {
+    const k = e.alloc === 'rostered' ? e.examiner : (ALLOC.find(a => a.k === e.alloc).n);
+    if (!exm.has(k)) exm.set(k, { name: k, team: e.alloc === 'rostered' ? e.team : 'Unassigned column', all: [], site: 0, rep: 0, night: 0 });
+    const x = exm.get(k); x.all.push(e); if (e._cat === 'site') x.site++; else x.rep++; if (e._night) x.night++;
+  }
+  const exr = [...exm.values()].map(x => ({ ...x, j: uniq(x.all) })).sort((a, b) => b.j - a.j || a.name.localeCompare(b.name));
+  $('#r-ex').innerHTML = `<thead><tr><th>Examiner</th><th>Team</th><th class="n">Jobs</th><th class="n">Site shifts</th><th class="n">Reporting days</th><th class="n">Night shifts</th></tr></thead><tbody>` +
+    (exr.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.team)}</td><td class="n">${x.j}</td><td class="n">${x.site}</td><td class="n">${x.rep}</td><td class="n">${x.night}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">No shifts match these filters.</td></tr>') + '</tbody>';
+
+  // nights
+  const nl0 = groupJD(ni).sort((a, b) => a.e.date < b.e.date ? -1 : a.e.date > b.e.date ? 1 : (a.e._keys[0] || '').localeCompare(b.e._keys[0] || ''));
+  const nl = nl0; S.rep = { cat, al, ty, exr, nl };
+  $('#r-night').innerHTML = `<thead><tr><th>Date</th><th>Jobs</th><th>Examiners</th><th>Shift</th><th>Type</th></tr></thead><tbody>` +
+    (nl.slice(0, 300).map(g => `<tr><td style="white-space:nowrap">${esc(fmt(g.e.date))}</td><td>${refsHtml(g.e)}</td><td>${esc(g.ex.join(', '))}</td><td style="white-space:nowrap">${esc(g.e.shiftLine || g.e.pattern || '')}</td><td>${tagsHtml(g.e.tags, g.e._cat)}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">No night shifts in these dates.</td></tr>') + '</tbody>' + (nl.length > 300 ? `<caption class="muted" style="caption-side:bottom">Showing 300 of ${nl.length}</caption>` : '');
+
+  renderJobs(L);
+}
+const tname = k => (TYPES.find(t => t.k === k) || { n: k }).n.replace(' exam', '');
+function tagsHtml(tags, cat) { return `<span class="tag ${cat === 'reporting' ? 'g' : ''}">${cat === 'reporting' ? 'Reporting' : 'Site'}</span>` + tags.filter(t => t !== 'none').map(t => `<span class="tag">${esc(tname(t))}</span>`).join(''); }
+function refsHtml(e) { const r = e._keys.map(keyLabel).filter(Boolean); return r.length ? r.map(x => `<span class="ref">${esc(x)}</span>`).join(', ') : `<span class="muted">${esc(plural(e._keys.length, 'job'))} (no ref)</span>`; }
+function jobRows(L) {
+  const m = new Map();
+  for (const e of L) for (const k of e._keys) {
+    if (!m.has(k)) m.set(k, { k, cats: new Set(), tags: new Set(), dates: [], ex: new Set(), alloc: new Set(), shifts: 0, night: 0, nd: new Set(), e, pend: false, st: new Set() });
+    const j = m.get(k); j.cats.add(e._cat); e.tags.forEach(t => j.tags.add(t)); j.dates.push(e.date); j.ex.add(e.alloc === 'rostered' ? e.examiner : (ALLOC.find(a => a.k === e.alloc).n)); j.alloc.add(e.alloc); if (e._night) j.nd.add(e.date); if (e._pend) j.pend = true; j.st.add(e.status);
+  }
+  return [...m.values()].map(j => { j.dates = [...new Set(j.dates)].sort(); j.shifts = j.dates.length; j.night = j.nd.size; return j; }).sort((a, b) => a.dates[0] < b.dates[0] ? -1 : a.dates[0] > b.dates[0] ? 1 : a.k.localeCompare(b.k));
+}
+function jobName(j) { if (!j.k.startsWith('~')) return j.k; const lines = j.e.text.split('\n').map(s => s.trim()).filter(Boolean); const i = lines.findIndex(l => /^EREC|REPORT/i.test(l)); return (lines[i + 1] || lines[i] || lines[0] || '').slice(0, 60); }
+function renderJobs(L) {
+  const q = ($('#jq').value || '').toLowerCase();
+  let rows = jobRows(L);
+  if (q) rows = rows.filter(j => (j.k + ' ' + [...j.ex].join(' ') + ' ' + j.e.text).toLowerCase().includes(q));
+  S.jobsAll = rows;
+  const show = rows.slice(0, S.jobLimit);
+  $('#r-jobs').innerHTML = `<thead><tr><th>Job</th><th>Activity &amp; type</th><th>Dates</th><th class="n">Days</th><th>Examiners</th><th>Notes</th></tr></thead><tbody>` +
+    (show.map(j => {
+      const d0 = j.dates[0], d1 = j.dates.at(-1);
+      const notes = [j.pend ? '<span class="tag w">to check</span>' : '', j.night ? `<span class="tag">${j.night} night</span>` : '', j.st.has('query') ? '<span class="tag w">query</span>' : '', j.st.has('contingency') ? '<span class="tag w">contingency</span>' : '', j.alloc.has('toroster') ? '<span class="tag g">to roster</span>' : '', j.alloc.has('subcon') ? '<span class="tag g">subcon</span>' : '', j.alloc.has('removed') ? '<span class="tag w">removed</span>' : ''].join('');
+      return `<tr><td><span class="ref">${esc(jobName(j))}</span>${j.k.startsWith('~') ? ' <span class="muted">(no ref)</span>' : ''}</td><td>${[...j.cats].map(c => `<span class="tag ${c === 'reporting' ? 'g' : ''}">${c === 'reporting' ? 'Reporting' : 'Site'}</span>`).join('')}${[...j.tags].filter(t => t !== 'none').map(t => `<span class="tag">${esc(tname(t))}</span>`).join('')}</td><td style="white-space:nowrap">${esc(fmt(d0, { day: 'numeric', month: 'short' }))}${d1 !== d0 ? ' – ' + esc(fmt(d1, { day: 'numeric', month: 'short' })) : ''}</td><td class="n">${j.shifts}</td><td>${esc([...j.ex].join(', '))}</td><td>${notes}</td></tr>`;
+    }).join('') || '<tr><td colspan="6" class="muted">No jobs match.</td></tr>') + '</tbody>';
+  $('#jmore').innerHTML = rows.length > S.jobLimit ? `<button class="btn" data-act="more-jobs">Show all ${rows.length} jobs</button>` : `<span class="muted">${plural(rows.length, 'job')}</span>`;
+}
+
+// ---------- copy ----------
+async function copy(text, msg) {
+  try { await navigator.clipboard.writeText(text); toast(msg); $('#cpbox').hidden = true; }
+  catch (e) { $('#cpbox').hidden = false; $('#cptxt').value = text; $('#cptxt').select(); }
+}
+function summaryText() {
+  const L = S.L, lines = [];
+  lines.push(`Roster job count: ${uniq(L)} jobs (${jdays(L)} job shifts)`);
+  lines.push(`${fmt(F.from, { day: 'numeric', month: 'short', year: 'numeric' })} to ${fmt(F.to, { day: 'numeric', month: 'short', year: 'numeric' })} · ${describeFilters()}`);
+  lines.push('');
+  for (const c of CATS) { const a = L.filter(e => e._cat === c.k); if (F.cats[c.k]) lines.push(`${c.n}: ${uniq(a)} jobs, ${jdays(a)} job shifts`); }
+  for (const t of TYPES) { const a = L.filter(e => e.tags.includes(t.k)); if (F.types[t.k]) lines.push(`${t.n}: ${uniq(a)} jobs, ${jdays(a)} job shifts`); }
+  const ni = L.filter(e => e._night); lines.push(`Night shifts: ${uniq(ni)} jobs, ${jdays(ni)} job shifts`);
+  for (const a of ALLOC) { const x = L.filter(e => e.alloc === a.k); if (F.alloc[a.k]) lines.push(`${a.n}: ${uniq(x)} jobs`); }
+  const p = new Set(L.filter(e => e._pend).map(e => e.gk)).size; if (p) lines.push(`(${p} cells still to check)`);
+  return lines.join('\n');
+}
+function jobsTSV() {
+  const rows = jobRows(S.L);
+  const out = [['Job', 'Activity', 'Exam types', 'First date', 'Last date', 'Days', 'Night days', 'Examiners', 'To check'].join('\t')];
+  for (const j of rows) out.push([jobName(j), [...j.cats].join('/'), [...j.tags].filter(t => t !== 'none').map(tname).join(', '), j.dates[0], j.dates.at(-1), j.shifts, j.night, [...j.ex].join(', '), j.pend ? 'yes' : ''].map(v => String(v).replace(/[\t\n]/g, ' ')).join('\t'));
+  return out.join('\n');
+}
+
+// ---------- minimal PDF writer (Helvetica, WinAnsi) ----------
+const PDF = (() => {
+  const HW = [278,278,355,556,556,889,667,191,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,278,278,584,584,584,556,1015,667,667,722,722,667,611,778,722,278,500,667,556,833,722,778,667,778,722,667,611,722,667,944,667,667,611,278,278,278,469,556,333,556,556,500,556,556,278,556,556,222,222,500,222,833,556,556,556,556,333,500,278,556,500,722,500,500,500,334,260,334,584];
+  const BW = [278,333,474,556,556,889,722,238,333,333,389,584,278,333,278,278,556,556,556,556,556,556,556,556,556,556,333,333,584,584,584,611,975,722,722,722,722,667,611,778,722,278,556,722,611,833,722,778,667,778,722,667,611,722,667,944,667,667,611,333,278,333,584,556,333,556,611,556,611,556,333,611,611,278,278,556,278,889,611,611,611,611,389,556,333,611,556,778,556,556,500,389,280,389,584];
+  const MAP = { '–': 150, '—': 151, '•': 149, '·': 183, '‘': 145, '’': 146, '“': 147, '”': 148, '…': 133, '£': 163 };
+  const SPECW = { 150: 556, 151: 1000, 149: 350, 183: 278, 145: 222, 146: 222, 147: 333, 148: 333, 133: 1000, 163: 556 };
+  function enc(s) {
+    let o = '';
+    for (const ch of String(s ?? '')) {
+      const c = ch.codePointAt(0);
+      if (c >= 32 && c <= 126) o += ch;
+      else if (MAP[ch]) o += String.fromCharCode(MAP[ch]);
+      else if (c >= 160 && c <= 255) o += ch;
+      else if (c === 10 || c === 9) o += ' ';
+      else o += '?';
+    }
+    return o;
+  }
+  function width(s, size, bold) {
+    const t = enc(s), W = bold ? BW : HW; let w = 0;
+    for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); w += c >= 32 && c <= 126 ? W[c - 32] : (SPECW[c] || 556); }
+    return w * size / 1000;
+  }
+  function wrap(s, size, bold, maxW) {
+    const out = [];
+    for (const para of String(s ?? '').split('\n')) {
+      let line = '';
+      for (const word of para.split(/\s+/).filter(Boolean)) {
+        const t = line ? line + ' ' + word : word;
+        if (width(t, size, bold) <= maxW) { line = t; continue; }
+        if (line) out.push(line);
+        let w = word;
+        while (width(w, size, bold) > maxW && w.length > 1) { let k = w.length; while (k > 1 && width(w.slice(0, k), size, bold) > maxW) k--; out.push(w.slice(0, k)); w = w.slice(k); }
+        line = w;
+      }
+      out.push(line);
+    }
+    return out.length ? out : [''];
+  }
+  const rgb = hex => { const n = parseInt(hex.replace('#', ''), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255].map(v => v.toFixed(3)).join(' '); };
+  const esc = s => enc(s).replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  function Doc(W = 842, H = 595) {
+    const pages = []; let cur = null;
+    const d = {
+      W, H,
+      add() { cur = []; pages.push(cur); return d; },
+      rect(x, y, w, h, fill) { cur.push(`${rgb(fill)} rg ${x.toFixed(2)} ${(H - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`); },
+      line(x1, y1, x2, y2, col, lw = 0.5) { cur.push(`${rgb(col)} RG ${lw} w ${x1.toFixed(2)} ${(H - y1).toFixed(2)} m ${x2.toFixed(2)} ${(H - y2).toFixed(2)} l S`); },
+      text(x, y, s, size = 10, o = {}) {
+        const bold = !!o.bold; let tx = x;
+        if (o.align === 'right') tx = x - width(s, size, bold); else if (o.align === 'center') tx = x - width(s, size, bold) / 2;
+        cur.push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${rgb(o.color || '#141B22')} rg ${tx.toFixed(2)} ${(H - y).toFixed(2)} Td (${esc(s)}) Tj ET`);
+      },
+      pageCount: () => pages.length,
+      bytes() {
+        const objs = [];
+        const add = s => { objs.push(s); return objs.length; };
+        add('<< /Type /Catalog /Pages 2 0 R >>');
+        add('PAGES');
+        add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+        add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+        const kids = [];
+        pages.forEach((p, i) => {
+          const body = p.join('\n').replace(/%%TOTAL%%/g, String(pages.length));
+          const c = add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+          kids.push(add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${c} 0 R >>`));
+        });
+        objs[1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+        let out = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'; const offs = [];
+        objs.forEach((o, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+        const xref = out.length;
+        out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+        out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R /Info << /Producer (Roster Analysis) >> >>\nstartxref\n${xref}\n%%EOF`;
+        const b = new Uint8Array(out.length); for (let i = 0; i < out.length; i++) b[i] = out.charCodeAt(i) & 255;
+        return b;
+      }
+    };
+    return d;
+  }
+  return { Doc, width, wrap };
+})();
+
+// ---------- report PDF ----------
+function buildReportPDF() {
+  const C = { ink: '#141B22', muted: '#5E6B78', line: '#DCE3EA', soft: '#F2F6F9', navy: '#004F8B', blue: '#0081BB', cyan: '#00A4E4', green: '#00A84C', th: '#EAF6FC', amber: '#F2A900', warn: '#B77A00', wsoft: '#FFF0C2', blueL: '#B3D9EB', greenL: '#B3E5C9' };
+  const d = PDF.Doc(); const M = 36, CW = d.W - 2 * M, BOT = d.H - 34;
+  let y = 0;
+  const L = S.L, title = 'Roster Analysis';
+  const range = `${fmt(F.from, { day: 'numeric', month: 'short', year: 'numeric' })} – ${fmt(F.to, { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  const now = new Date();
+  const stamp = now.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes());
+  function stripe(x, yy, w, h) {
+    const st = [[0, '#004F8B'], [.2, '#0081BB'], [.32, '#00A4E4'], [.5, '#00A899'], [.68, '#00A84C'], [.88, '#8DC63F'], [1, '#B5D56A']];
+    const n = 80;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1); let k = 1; while (k < st.length - 1 && st[k][0] < t) k++;
+      const [t0, c0] = st[k - 1], [t1, c1] = st[k]; const f = (t - t0) / ((t1 - t0) || 1);
+      const a = parseInt(c0.slice(1), 16), b = parseInt(c1.slice(1), 16);
+      const mix = (sh) => Math.round(((a >> sh) & 255) + (((b >> sh) & 255) - ((a >> sh) & 255)) * f);
+      const hex = '#' + [16, 8, 0].map(sh => mix(sh).toString(16).padStart(2, '0')).join('');
+      d.rect(x + i * w / n, yy, w / n + 0.6, h, hex);
+    }
+  }
+  function page() {
+    d.add();
+    if (d.pageCount() > 1) {
+      d.text(M, 26, title, 9, { bold: true, color: C.navy });
+      d.text(M + 90, 26, range, 9, { color: C.muted });
+      stripe(M, 32, CW, 2);
+      y = 50;
+    }
+    d.text(d.W - M, d.H - 16, `Page ${d.pageCount()} of %%TOTAL%%`, 8, { align: 'right', color: C.muted });
+    d.text(M, d.H - 16, `${S.file} · generated ${stamp}`, 8, { color: C.muted });
+  }
+  const ensure = h => { if (y + h > BOT) page(); };
+  function heading(t) { ensure(44); y += 14; d.text(M, y + 12, t, 14, { bold: true, color: C.navy }); y += 22; }
+  function table(cols, rows, opt = {}) {
+    const fs = opt.fs || 8.5, lh = fs * 1.28, pad = 4, x0 = opt.x || M, tw = opt.w || CW;
+    const ws = cols.map(c => c.w * tw);
+    const headH = Math.max(...cols.map((c, i) => PDF.wrap(c.t, fs, true, ws[i] - 2 * pad).length)) * lh + 2 * pad;
+    const drawHead = () => {
+      d.rect(x0, y, tw, headH, C.th);
+      let x = x0;
+      cols.forEach((c, i) => { PDF.wrap(c.t, fs, true, ws[i] - 2 * pad).forEach((ln, k) => d.text(c.r ? x + ws[i] - pad : x + pad, y + pad + fs + k * lh, ln, fs, { bold: true, color: C.navy, align: c.r ? 'right' : 'left' })); x += ws[i]; });
+      d.line(x0, y + headH, x0 + tw, y + headH, C.cyan, 1.2);
+      y += headH;
+    };
+    ensure(headH + lh + 2 * pad); drawHead();
+    if (!rows.length) { d.text(x0 + pad, y + pad + fs, opt.empty || 'Nothing matches these filters.', fs, { color: C.muted }); y += lh + 2 * pad; return; }
+    for (const row of rows) {
+      const cells = row.map((v, i) => (v && typeof v === 'object') ? v : { s: String(v ?? '') });
+      const lines = cells.map((c, i) => c.bar != null ? [''] : PDF.wrap(c.s, fs, !!(cols[i].b || c.b), ws[i] - 2 * pad));
+      const h = Math.max(...lines.map(l => l.length)) * lh + 2 * pad;
+      if (y + h > BOT) { page(); drawHead(); }
+      let x = x0;
+      cells.forEach((c, i) => {
+        if (c.bar != null) { d.rect(x + pad, y + h / 2 - 3.5, (ws[i] - 2 * pad), 7, C.soft); d.rect(x + pad, y + h / 2 - 3.5, Math.max(0, (ws[i] - 2 * pad) * c.bar), 7, c.col || C.blue); }
+        else lines[i].forEach((ln, k) => d.text(cols[i].r ? x + ws[i] - pad : x + pad, y + pad + fs + k * lh - 1, ln, fs, { bold: !!(cols[i].b || c.b), color: c.color || C.ink, align: cols[i].r ? 'right' : 'left' }));
+        x += ws[i];
+      });
+      d.line(x0, y + h, x0 + tw, y + h, C.line, 0.5);
+      y += h;
+    }
+  }
+
+  // --- page 1 header ---
+  page(); y = 30;
+  d.text(M, y + 26, title, 28, { bold: true, color: C.ink });
+  d.text(d.W - M, y + 10, range, 12, { bold: true, color: C.navy, align: 'right' });
+  d.text(d.W - M, y + 26, S.file, 9, { color: C.muted, align: 'right' });
+  y += 38; stripe(M, y, CW, 4); y += 14;
+  PDF.wrap('Filters: ' + describeFilters(), 9, false, CW).forEach(ln => { d.text(M, y + 9, ln, 9, { color: C.muted }); y += 12; });
+  y += 6;
+  // KPI tiles
+  const site = L.filter(e => e._cat === 'site'), rep = L.filter(e => e._cat === 'reporting'), ni = L.filter(e => e._night), toR = L.filter(e => e.alloc === 'toroster');
+  const kp = [['Jobs on the roster', uniq(L), C.navy], ['Site work jobs', uniq(site), C.cyan], ['Reporting jobs', uniq(rep), C.green], ['Job shifts', jdays(L), C.cyan], ['Night shifts', jdays(ni), C.navy], ['Still to roster', uniq(toR), C.amber]];
+  const gap = 8, tw = (CW - gap * (kp.length - 1)) / kp.length;
+  kp.forEach(([l, v, col], i) => {
+    const x = M + i * (tw + gap);
+    d.rect(x, y, tw, 54, '#FFFFFF'); d.line(x, y + 54, x + tw, y + 54, C.line); d.line(x, y, x, y + 54, C.line); d.line(x + tw, y, x + tw, y + 54, C.line);
+    d.rect(x, y, tw, 3, col);
+    d.text(x + 10, y + 32, Number(v).toLocaleString('en-GB'), i === 0 ? 24 : 20, { bold: true, color: i === 0 ? C.navy : C.ink });
+    d.text(x + 10, y + 46, l, 8.5, { color: C.muted });
+  });
+  y += 66;
+  const pend = new Set(L.filter(e => e._pend).map(e => e.gk)).size;
+  if (pend) { d.rect(M, y, CW, 20, C.wsoft); d.text(M + 8, y + 13.5, `${plural(pend, 'cell')} in these dates still to check in the app: counted as a best guess.`, 9, { bold: true, color: C.warn }); y += 26; }
+
+  // --- week chart ---
+  if (SEC.weeks && S.wdata && S.wdata.length) {
+    heading((metric === 'jobs' ? 'Jobs' : 'Job shifts') + ' per week');
+    ensure(190);
+    const data = S.wdata, ch = 150, pl = 30, x0 = M + pl, iw = CW - pl, bw = iw / data.length;
+    const max = Math.max(4, ...data.map(v => v.s + v.r)); const step = Math.pow(10, Math.floor(Math.log10(max))); const nice = Math.ceil(max / step) * step;
+    const yy = v => y + ch - v / nice * ch;
+    for (let i = 0; i <= 4; i++) { const v = Math.round(nice * i / 4); d.line(x0, yy(v), M + CW, yy(v), C.line, 0.4); d.text(x0 - 5, yy(v) + 3, String(v), 7.5, { align: 'right', color: C.muted }); }
+    const every = Math.ceil(data.length / Math.floor(iw / 40));
+    data.forEach((v, i) => {
+      const x = x0 + i * bw + bw * .15, w = bw * .7;
+      d.rect(x, yy(v.s), w, v.s / nice * ch, v.sel ? C.blue : C.blueL);
+      d.rect(x, yy(v.s + v.r), w, v.r / nice * ch, v.sel ? C.green : C.greenL);
+      if (data.length <= 20 && v.s + v.r) d.text(x + w / 2, yy(v.s + v.r) - 3, String(v.s + v.r), 7.5, { align: 'center', bold: v.sel, color: C.ink });
+      if (i % every === 0) { d.text(x + w / 2, y + ch + 11, v.w.no != null ? 'Wk ' + v.w.no : '', 7.5, { align: 'center', color: C.muted }); d.text(x + w / 2, y + ch + 20, fmt(v.w.start, { day: 'numeric', month: 'short' }), 7, { align: 'center', color: C.muted }); }
+    });
+    y += ch + 28;
+    d.rect(M, y, 8, 8, C.blue); d.text(M + 12, y + 7, 'Site work', 8, { color: C.muted }); d.rect(M + 64, y, 8, 8, C.green); d.text(M + 76, y + 7, 'Reporting', 8, { color: C.muted });
+    d.text(M + 140, y + 7, 'Paler bars are weeks outside the selected dates.', 8, { color: C.muted }); y += 14;
+  }
+  const R = S.rep;
+  if (SEC.activity) {
+    heading('Site work, reporting and allocation');
+    const mx = Math.max(1, ...R.cat.map(r => r.j), ...R.al.map(r => r.j));
+    table([{ t: 'Activity', w: .34, b: 1 }, { t: '', w: .36 }, { t: 'Jobs', w: .14, r: 1, b: 1 }, { t: 'Job shifts', w: .16, r: 1 }], R.cat.map(r => [r.n, { bar: r.j / mx }, r.j, r.s]), { w: CW * .48 });
+    y += 8;
+    table([{ t: 'Allocation', w: .34, b: 1 }, { t: '', w: .36 }, { t: 'Jobs', w: .14, r: 1, b: 1 }, { t: 'Job shifts', w: .16, r: 1 }], R.al.map(r => [r.n, { bar: r.j / mx, col: C.green }, r.j, r.s]), { w: CW * .48 });
+  }
+  if (SEC.types) {
+    heading('Exam types and night shifts');
+    const mx = Math.max(1, ...R.ty.map(r => r.j));
+    table([{ t: 'Type', w: .3, b: 1 }, { t: '', w: .4 }, { t: 'Jobs', w: .14, r: 1, b: 1 }, { t: 'Job shifts', w: .16, r: 1 }], R.ty.map(r => [r.n, { bar: r.j / mx }, r.j, r.s]), { w: CW * .6 });
+    d.text(M, y + 12, 'A job can carry more than one type, so these rows can add up to more than the total.', 8, { color: C.muted }); y += 16;
+  }
+  if (SEC.examiners) {
+    heading('By examiner');
+    table([{ t: 'Examiner', w: .26, b: 1 }, { t: 'Team', w: .22 }, { t: 'Jobs', w: .12, r: 1, b: 1 }, { t: 'Site shifts', w: .13, r: 1 }, { t: 'Reporting days', w: .14, r: 1 }, { t: 'Night shifts', w: .13, r: 1 }], R.exr.map(x => [x.name, x.team, x.j, x.site, x.rep, x.night]), { w: CW * .8 });
+  }
+  if (SEC.nights) {
+    heading('Night shifts');
+    table([{ t: 'Date', w: .11 }, { t: 'Jobs', w: .27, b: 1 }, { t: 'Examiners', w: .27 }, { t: 'Shift', w: .17 }, { t: 'Type', w: .18 }],
+      R.nl.map(g => [fmt(g.e.date), g.e._keys.map(keyLabel).filter(Boolean).join(', ') || plural(g.e._keys.length, 'job') + ' (no ref)', g.ex.join(', '), g.e.shiftLine || g.e.pattern || '', [g.e._cat === 'reporting' ? 'Reporting' : 'Site'].concat(g.e.tags.filter(t => t !== 'none').map(tname)).join(', ')]), { empty: 'No night shifts in these dates.' });
+  }
+  if (SEC.jobs) {
+    heading('Job list');
+    const rows = jobRows(L);
+    table([{ t: 'Job', w: .17, b: 1 }, { t: 'Activity and type', w: .19 }, { t: 'Dates', w: .13 }, { t: 'Days', w: .06, r: 1 }, { t: 'Examiners', w: .3 }, { t: 'Notes', w: .15 }],
+      rows.map(j => {
+        const d0 = j.dates[0], d1 = j.dates.at(-1);
+        const notes = [j.pend && 'to check', j.night && j.night + ' night', j.st.has('query') && 'query', j.st.has('contingency') && 'contingency', j.alloc.has('toroster') && 'to roster', j.alloc.has('subcon') && 'subcon', j.alloc.has('removed') && 'removed'].filter(Boolean).join(', ');
+        return [jobName(j) + (j.k.startsWith('~') ? ' (no ref)' : ''), [...j.cats].map(c => c === 'reporting' ? 'Reporting' : 'Site').concat([...j.tags].filter(t => t !== 'none').map(tname)).join(', '),
+          fmt(d0, { day: 'numeric', month: 'short' }) + (d1 !== d0 ? ' – ' + fmt(d1, { day: 'numeric', month: 'short' }) : ''), j.shifts, [...j.ex].join(', '), { s: notes, color: notes ? C.warn : C.ink }];
+      }), { empty: 'No jobs match these filters.' });
+  }
+  return d.bytes();
+}
+let DL = null;
+(async () => { try { if (window.claude && claude.use) DL = await claude.use('downloads'); } catch (e) { DL = null; } })();
+async function downloadPDF(btn) {
+  if (!S.L) return;
+  const old = btn.textContent; btn.textContent = 'Building PDF…'; btn.disabled = true;
+  await new Promise(r => setTimeout(r, 20));
+  let bytes;
+  try { bytes = buildReportPDF(); } catch (err) { btn.textContent = old; btn.disabled = false; toast('Could not build the PDF: ' + err.message); return; }
+  window.__lastPDF = bytes;
+  const name = `Roster Analysis ${F.from} to ${F.to}.pdf`;
+  btn.textContent = old; btn.disabled = false;
+  if (DL) {
+    try { await DL.save({ filename: name, data: bytes }); toast('PDF saved'); }
+    catch (err) {
+      const c = err && err.code;
+      if (c === 'declined') toast('PDF not saved');
+      else if (c === 'rate_limited') toast('A save is already waiting: try again in a moment');
+      else if (c === 'host_unavailable') toast('This app cannot save files: open the page in a browser to download the PDF');
+      else toast('PDF download is not available here');
+    }
+    return;
+  }
+  try {
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  } catch (e) { toast('PDF download is not available here'); }
+}
+
+// ---------- events ----------
+$('#file').addEventListener('change', e => loadFile(e.target.files[0]));
+const drop = $('#drop');
+['dragover', 'dragenter'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => document.addEventListener(t, e => { e.preventDefault(); if (t === 'drop' || e.target === drop) drop.classList.remove('over'); }));
+document.addEventListener('drop', e => { const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) loadFile(f); });
+$('#from').addEventListener('change', e => { F.from = e.target.value || null; F.preset = null; render(); });
+$('#to').addEventListener('change', e => { F.to = e.target.value || null; F.preset = null; render(); });
+$('#wkfrom').addEventListener('change', e => { if (e.target.value) { F.from = e.target.value; if (F.to && F.to < F.from) F.to = addDays(F.from, 6); F.preset = null; render(); } });
+$('#wkto').addEventListener('change', e => { if (e.target.value) { F.to = addDays(e.target.value, 6); if (F.from && F.from > F.to) F.from = e.target.value; F.preset = null; render(); } });
+$('#exq').addEventListener('input', renderExList);
+$('#jq').addEventListener('input', () => { S.jobLimit = 150; renderJobs(S.L); });
+$('#exlist').addEventListener('change', e => {
+  const n = e.target.dataset.ex; if (n == null) return;
+  let cur = F.ex ? F.ex.slice() : S.examiners.map(x => x.name);
+  cur = e.target.checked ? [...new Set([...cur, n])] : cur.filter(x => x !== n);
+  F.ex = cur.length === S.examiners.length ? null : cur; saveF(); render();
+});
+$('#s-sheets').addEventListener('change', e => { const i = e.target.dataset.sheet; if (i == null) return; S.sheets[i].include = e.target.checked; if (e.target.checked) F.sheets[S.sheets[i].name] = 1; rebuild(); render(); });
+['#s-after', '#s-before', '#s-early'].forEach(id => $(id).addEventListener('change', () => { SET.after = $('#s-after').value || '18:00'; SET.before = $('#s-before').value || '06:00'; SET.early = $('#s-early').checked; store.set('rjc-s', SET); render(); }));
+document.addEventListener('click', e => {
+  const b = e.target.closest('button,[data-act]');
+  if (!b) return;
+  if (b.dataset.g) { const g = b.dataset.g, k = b.dataset.k; F[g][k] = F[g][k] ? 0 : 1; saveF(); render(); return; }
+  if (b.dataset.p) { preset(b.dataset.p); return; }
+  if (b.dataset.n) { F.night = b.dataset.n; saveF(); render(); return; }
+  if (b.dataset.m) { metric = b.dataset.m; store.set('rjc-m', metric); render(); return; }
+  if (b.dataset.sec) { SEC[b.dataset.sec] = SEC[b.dataset.sec] ? 0 : 1; store.set('rjc-sec', SEC); render(); return; }
+  if (b.dataset.team != null) { const t = b.dataset.team; F.ex = S.examiners.filter(x => x.team === t).map(x => x.name); saveF(); render(); return; }
+  if (b.id === 'showdone') { S.showDone = !S.showDone; renderChecks(); return; }
+  const act = b.dataset.act;
+  if (act === 'types-all') { const allOn = TYPES.every(t => F.types[t.k]); TYPES.forEach(t => F.types[t.k] = allOn ? 0 : 1); saveF(); render(); }
+  else if (act === 'ex-all') { F.ex = null; saveF(); render(); }
+  else if (act === 'ex-none') { F.ex = []; saveF(); render(); }
+  else if (act === 'reset') { const keep = [F.from, F.to, F.preset]; F = defF(); [F.from, F.to, F.preset] = keep; for (const s of S.sheets) F.sheets[s.name] = /\bEW\b|SAFETY|MARINE/i.test(s.name) ? 0 : 1; saveF(); render(); }
+  else if (act === 'save-chk' || act === 'undo-chk') {
+    const c = b.closest('.chk'); const list = c.dataset.kind === 'cand' ? S.cd : S.cg; const g = list[+c.dataset.i];
+    if (act === 'undo-chk') delete S.ov[g.gk];
+    else { const n = Math.max(0, Math.min(200, parseInt(c.querySelector('input').value, 10) || 0)); const cat = c.querySelector('select').value; S.ov[g.gk] = { cat, count: cat === 'none' ? 0 : n }; }
+    saveOv(); render(); toast(act === 'undo-chk' ? 'Answer removed' : 'Saved');
+  }
+  else if (act === 'accept-all') {
+    const inScope = e => F.alloc[e.alloc] && (!F.ex || F.ex.includes(e.examiner));
+    const gs = groupsOf(e => e.flag && inScope(e) && !S.ov[e.gk]);
+    gs.forEach(g => S.ov[g.gk] = { cat: g.e.cat, count: suggest(g.e) });
+    saveOv(); render(); toast(plural(gs.length, 'suggestion') + ' accepted');
+  }
+  else if (act === 'clear-ov') { S.ov = {}; saveOv(); render(); toast('Answers cleared'); }
+  else if (act === 'more-jobs') { S.jobLimit = 1e9; renderJobs(S.L); }
+  else if (act === 'pdf') downloadPDF(b);
+  else if (act === 'copy-sum') copy(summaryText(), 'Summary copied');
+  else if (act === 'copy-jobs') copy(jobsTSV(), 'Job list copied: paste into Excel');
+});
+document.addEventListener('click', e => { const dd = $('#exdd'); if (dd.open && !dd.contains(e.target)) dd.open = false; });
+if (typeof XLSX === 'undefined') status('The spreadsheet reader did not load. Check your connection and reload the page.');
+}
+
+</script>
+</body>
+</html>
